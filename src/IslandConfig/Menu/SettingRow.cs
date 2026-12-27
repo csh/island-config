@@ -189,7 +189,10 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
         var button = Widgets.Clone(templates.Button, area, "Shortcut Button");
         Widgets.Place(button, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(ValueWidth, 28f));
         _shortcutText = button.GetComponentInChildren<TMP_Text>(true);
-        _shortcutText.fontSize = 15f;
+        _shortcutText.enableWordWrapping = false;
+        _shortcutText.enableAutoSizing = true;
+        _shortcutText.fontSizeMin = 9f;
+        _shortcutText.fontSizeMax = 15f;
         Widgets.SetAction(button, () =>
         {
             StopRecording();
@@ -197,7 +200,7 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
             _recording = this;
             Refresh();
         });
-        _refresh = () => _shortcutText.text = _recording == this ? "Press the keys..."
+        _refresh = () => _shortcutText.text = _recording == this ? "Press the keys... (Esc cancels, Backspace removes)"
             : item.Value.MainKey == KeyCode.None ? "Not set"
             : string.Join(" + ", item.Value.Modifiers.Append(item.Value.MainKey));
     }
@@ -205,6 +208,13 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
     private void Update()
     {
         if (_recording != this) return;
+        if (UnityInput.Current.GetKeyDown(KeyCode.Backspace))
+        {
+            ((KeyboardShortcutConfigItem)_setting).Value = KeyboardShortcut.Empty;
+            StopRecording();
+            return;
+        }
+
         foreach (var key in UnityInput.Current.SupportedKeyCodes)
         {
             // Escape cancels the recording. The left mouse button operates the menu.
