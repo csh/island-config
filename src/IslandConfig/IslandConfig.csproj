@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>IslandConfig</AssemblyName>
+    <RootNamespace>IslandConfig</RootNamespace>
+    <Version>0.2.0</Version>
+    <LangVersion>latest</LangVersion>
+    <!-- The Mono runtime lets the plugin use private game members only if the assembly allows unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>portable</DebugType>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GamePath Condition="'$(GamePath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Len's Island</GamePath>
+    <ManagedPath>$(GamePath)\Len's Island_Data\Managed</ManagedPath>
+    <ScriptsPath>$(GamePath)\BepInEx\scripts</ScriptsPath>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>IslandConfig</PackageId>
+    <Authors>csh</Authors>
+    <Description>Configuration API and UI generation BepInEx 5 plugin for Len's Island</Description>
+    <RepositoryUrl>https://github.com/csh/island-config</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
+  </PropertyGroup>
+
+  <!-- The build uses the DLLs of the installed game, so that the types match the current game version. -->
+  <ItemGroup>
+    <Reference Include="$(GamePath)\BepInEx\core\BepInEx.dll" Private="false" />
+    <Reference Include="$(GamePath)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(ManagedPath)\*.dll" Exclude="$(ManagedPath)\System*.dll;$(ManagedPath)\Mono*.dll;$(ManagedPath)\mscorlib.dll;$(ManagedPath)\netstandard.dll;$(ManagedPath)\Newtonsoft*.dll;$(ManagedPath)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(ManagedPath)\Assembly-CSharp.dll" Private="false" Publicize="true" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+    <InternalsVisibleTo Include="IslandConfig.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md;..\..\icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <!--
+    "dotnet build -p:Link=true" links the plugin into the ScriptEngine folder. Later builds make the links again,
+    because ScriptEngine does not see a change behind a link. The PDB is first, because ScriptEngine reads both files.
+  -->
+  <Target Name="LinkToScripts" AfterTargets="Build" Inputs="$(TargetPath)" Outputs="$(IntermediateOutputPath)linked.stamp"
+          Condition="'$(Link)' == 'true' Or ('$(Link)' != 'false' And Exists('$(ScriptsPath)\IslandConfig.dll'))">
+    <Copy SourceFiles="$(TargetDir)IslandConfig.pdb" DestinationFolder="$(ScriptsPath)" UseSymbolicLinksIfPossible="true" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ScriptsPath)" UseSymbolicLinksIfPossible="true" />
+    <Touch Files="$(IntermediateOutputPath)linked.stamp" AlwaysCreate="true" />
+  </Target>
+
+</Project>
