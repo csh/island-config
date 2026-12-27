@@ -16,8 +16,9 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
 {
     private const float Height = 32f;
     private const float LabelShare = 0.44f;
-    private const float ValueWidth = 260f;
-    private const float NumberWidth = 70f;
+    private const float ValueWidth = 320f;
+    private const float NumberWidth = 80f;
+    private static readonly Color UnsetColor = new(0f, 0f, 0f, 0.5f);
     private static readonly Color32 ErrorColor = new(0xFF, 0x7A, 0x5C, 0xFF);
 
     /// <summary>The row that waits for a key. Only one row can do this.</summary>
@@ -150,7 +151,8 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
 
     private void BuildText(Templates templates, Transform area, ITextSetting item, float width)
     {
-        var input = Widgets.CreateInput(templates.InputFrame, templates.Text, area, "Text Field", "");
+        var isColor = item is ColorConfigItem or TextConfigItem { IsColor: true };
+        var input = Widgets.CreateInput(templates.InputFrame, templates.Text, area, "Text Field", isColor ? "Not set (#RRGGBB)" : "");
         Widgets.Place(input, new Vector2(0f, 0.5f), new Vector2(ValueWidth - width, 0f), new Vector2(width, 28f));
         var swatch = Widgets.CreateImage(area, "Preview", templates.Swatch);
         Widgets.Place(swatch, new Vector2(0f, 0.5f), new Vector2(ValueWidth + 8f, 0f), new Vector2(28f, 24f));
@@ -176,9 +178,9 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
 
         void ShowSwatch()
         {
-            var isColor = ColorConfigItem.TryParse(item.Text, out var color);
-            swatch.gameObject.SetActive(isColor);
-            if (isColor) swatch.color = ScreenColors.ForUi(color);
+            var hasColor = ColorConfigItem.TryParse(item.Text, out var color);
+            swatch.gameObject.SetActive(isColor || hasColor);
+            swatch.color = hasColor ? ScreenColors.ForUi(color) : UnsetColor;
         }
     }
 

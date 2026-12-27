@@ -199,6 +199,18 @@ public sealed class SettingTests : IDisposable
         Assert.Equal((0xFF, 0x88, 0x00, alpha), (color.r, color.g, color.b, color.a));
     }
 
+    [Theory]
+    [InlineData("", "A colour such as #FF8800.", true)]
+    [InlineData("", "Format: #RRGGBB", true)]
+    [InlineData("#FF8800", "", true)]
+    [InlineData("", "The name of the player", false)]
+    [InlineData("", "See issue #123456789", false)]
+    public void A_text_setting_can_be_a_colour(string value, string description, bool expected)
+    {
+        var entry = _config.Bind("Section", "Colour", value, description);
+        Assert.Equal(expected, new TextConfigItem(entry).IsColor);
+    }
+
     [Fact]
     public void The_builder_keeps_the_custom_names()
     {
