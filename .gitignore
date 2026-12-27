@@ -1,25 +1,38 @@
 # Build output
-bin/
-obj/
-dist/
-*.nupkg
+[Bb]in/
+[Oo]bj/
+[Dd]ist/
+[Aa]rtifacts/
+*.binlog
 
-# Editors
+# NuGet
+*.nupkg
+*.snupkg
+
+# Test results
+[Tt]est[Rr]esults/
+*.trx
+coverage*.xml
+coverage*.json
+
+# Visual Studio and VS Code
 .vs/
+.vscode/
 *.user
+*.suo
+
+# Rider and ReSharper
 .idea/**/workspace.xml
 .idea/**/tasks.xml
 .idea/**/usage.statistics.xml
-.idea/**/shelf
+.idea/**/shelf/
 .idea/**/dataSources*
+_ReSharper*/
+
+# Serena
 .serena/
 
-# Files of the old Unity project
-/[Ll]ibrary/
-/[Tt]emp/
-/[Ll]ogs/
-/[Uu]ser[Ss]ettings/
-/AssetBundles/
-/Assets/
-/Packages/
-/ThunderKit/
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
