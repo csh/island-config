@@ -52,25 +52,4 @@
     <Touch Files="$(IntermediateOutputPath)linked.stamp" AlwaysCreate="true" />
   </Target>
 
-  <!-- "dotnet build src/IslandConfig -c Release -t:Package" makes the release zip in the dist folder. -->
-  <Target Name="Package" DependsOnTargets="Build">
-    <PropertyGroup>
-      <DistPath>$(MSBuildThisFileDirectory)..\..\dist\</DistPath>
-      <StagePath>$(IntermediateOutputPath)package\</StagePath>
-      <Manifest>{
-  "name": "IslandConfig",
-  "version_number": "$(Version)",
-  "website_url": "$(RepositoryUrl)",
-  "description": "Mod configuration UI for Len's Island",
-  "dependencies": []
-}</Manifest>
-    </PropertyGroup>
-    <RemoveDir Directories="$(StagePath)" />
-    <Copy SourceFiles="$(TargetPath);$(TargetDir)IslandConfig.pdb" DestinationFolder="$(StagePath)plugins" />
-    <Copy SourceFiles="..\..\README.md;..\..\icon.png;..\..\LICENSE" DestinationFolder="$(StagePath)" />
-    <WriteLinesToFile File="$(StagePath)manifest.json" Lines="$([MSBuild]::Escape($(Manifest)))" Overwrite="true" />
-    <MakeDir Directories="$(DistPath)" />
-    <ZipDirectory SourceDirectory="$(StagePath)" DestinationFile="$(DistPath)IslandConfig-$(Version).zip" Overwrite="true" />
-  </Target>
-
 </Project>
