@@ -23,7 +23,9 @@ namespace IslandConfig
         {
             Logger = base.Logger;
             PluginConfig.Init(Config);
-            _harmony = Harmony.CreateAndPatchAll(typeof(ModSettingsPanel.PauseMenuPatches), IslandConfigPluginInfo.Guid);
+            _harmony = new Harmony(IslandConfigPluginInfo.Guid);
+            _harmony.PatchAll(typeof(ModSettingsPanel.PauseMenuPatches));
+            _harmony.PatchAll(typeof(ShortcutBlock));
         }
 
         private void LateUpdate()

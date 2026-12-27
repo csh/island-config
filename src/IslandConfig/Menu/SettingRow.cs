@@ -36,7 +36,12 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
     private TMP_Text _shortcutHint;
     private Button _reset;
 
+    private static int _recordingEndFrame = -10;
+
     public static bool IsRecording => _recording;
+
+    /// <summary>The key that ends the recording is still active in that frame, so the block ends one frame later.</summary>
+    public static bool BlocksShortcuts => _recording || Time.frameCount - _recordingEndFrame <= 1;
 
     public static void Create(Transform list, Templates templates, BepInConfigWrapper setting, Action<BepInConfigWrapper> onHover)
     {
@@ -61,6 +66,7 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
     public static void StopRecording()
     {
         var row = _recording;
+        if (row) _recordingEndFrame = Time.frameCount;
         _recording = null;
         if (row) row.Refresh();
     }
