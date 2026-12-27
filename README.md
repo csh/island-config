@@ -139,7 +139,7 @@ public class ExampleMod : BaseUnityPlugin
 | Value with an `AcceptableValueList` | Dropdown | `WithDropdown` |
 | `string` | Text field | `WithTextInput` |
 | `Color` | Text field with a preview | `WithColor` |
-| `KeyboardShortcut` | Button that records the keys | `WithKeyboardShortcut` |
+| `KeyboardShortcut` | Button that records the keys. Escape cancels, and Backspace removes the shortcut. | `WithKeyboardShortcut` |
 
 A generated UI also shows the other types that BepInEx can write to a config file. They have a text field.
 

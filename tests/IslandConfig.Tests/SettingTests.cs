@@ -86,6 +86,18 @@ public sealed class SettingTests : IDisposable
         Assert.IsType<KeyboardShortcutConfigItem>(Wrap(Bind(new KeyboardShortcut(KeyCode.F6))));
 
     [Fact]
+    public void An_empty_shortcut_stays_empty_after_a_reload()
+    {
+        var entry = Bind(new KeyboardShortcut(KeyCode.F6, KeyCode.LeftControl));
+        var item = new KeyboardShortcutConfigItem(entry) { Value = KeyboardShortcut.Empty };
+        item.Commit();
+        Assert.Equal(KeyCode.None, entry.Value.MainKey);
+        entry.SetSerializedValue(entry.GetSerializedValue());
+        Assert.Equal(KeyCode.None, entry.Value.MainKey);
+        Assert.False(item.IsDirty);
+    }
+
+    [Fact]
     public void Only_commit_changes_the_setting()
     {
         var entry = Bind(true);
