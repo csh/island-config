@@ -19,9 +19,9 @@ namespace IslandConfig.Menu;
 /// </summary>
 internal sealed class ModSettingsPanel
 {
-    private const float BodyWidth = 940f;
+    private const float BodyWidth = 1100f;
     private const float BodyHeight = 520f;
-    private const float ListWidth = 220f;
+    private const float ListWidth = 240f;
     private const float InfoHeight = 74f;
     private const string Hint = "Point to a setting to see its description.";
     private static readonly Color HeaderColor = new Color32(0xB4, 0xAA, 0x95, 0xFF);
@@ -44,7 +44,8 @@ internal sealed class ModSettingsPanel
     private Button _save;
     private Button _revert;
     private GameObject _prompt;
-    private int _escapeFrame = -1;
+    private int _fieldFrame = -10;
+    private bool _escapeHandled;
 
     private static bool IsOpen => _current != null && _current._root && _current._root.activeSelf;
 
@@ -81,7 +82,9 @@ internal sealed class ModSettingsPanel
 
     public static void Tick()
     {
-        if (IsOpen) _current.RefreshState();
+        if (!IsOpen) return;
+        _current.TrackEscape();
+        _current.RefreshState();
     }
 
     private ModSettingsPanel(PauseMenu menu)
@@ -124,18 +127,23 @@ internal sealed class ModSettingsPanel
         foreach (var name in new[] { "Settings List", "Tabs" }) Object.DestroyImmediate(Widgets.Require(content, name).gameObject);
     }
 
-    /// <summary>Gives the panel the size of the Settings panel of the game. The bottom edge moves less than the top edge.</summary>
+    /// <summary>
+    /// Gives the panel the height of the Settings panel of the game, and makes it a little wider than that panel.
+    /// The bottom edge moves less than the top edge.
+    /// </summary>
     private static void Enlarge(Transform root)
     {
-        const float top = 9f, bottom = 4f, middle = (top - bottom) / 2f;
+        const float width = 16f, top = 9f, bottom = 4f, middle = (top - bottom) / 2f;
         var background = Widgets.Require(root, "Background/Background");
-        Change(background, middle, new Vector2(10f, top + bottom));
-        Change(Widgets.Require(background, "Text Bubble (3)"), top - middle, Vector2.zero);
+        Change(background, middle, new Vector2(10f + width, top + bottom));
+        Change(Widgets.Require(background, "Text Bubble (3)"), top - middle, new Vector2(width, 0f));
         var page = Widgets.Require(background, "Text Bubble (2)");
-        Change(page, 0f, new Vector2(0f, top + bottom));
+        Change(page, 0f, new Vector2(width, top + bottom));
         foreach (Transform layer in page)
         {
-            if (layer.name is "Text Bubble (4)" or "Text Bubble (5)") Change(layer, 0f, new Vector2(0f, top + bottom));
+            if (layer.name is "Text Bubble (4)" or "Text Bubble (5)") Change(layer, 0f, new Vector2(width, top + bottom));
+            // The other layers are shadows with a rotation, so their height goes along the width of the panel.
+            else layer.localScale = Vector3.Scale(layer.localScale, new Vector3(1f, 1f + width / 100f, 1f));
         }
 
         foreach (var name in new[] { "Background/Text Bubble", "Background/Name" }) Change(Widgets.Require(root, name), top, Vector2.zero);
@@ -393,21 +401,43 @@ internal sealed class ModSettingsPanel
         _selected = null;
     }
 
+    private static bool IsEscapeActive => Keyboard.current != null &&
+                                          (Keyboard.current.escapeKey.isPressed || Keyboard.current.escapeKey.wasReleasedThisFrame);
+
+    private static bool IsTyping
+    {
+        get
+        {
+            var selected = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
+            return selected && selected.TryGetComponent<TMP_InputField>(out var input) && input.isFocused;
+        }
+    }
+
+    /// <summary>Remembers which key press belongs to a text field, because the game can report that press later.</summary>
+    private void TrackEscape()
+    {
+        if (!IsEscapeActive) _escapeHandled = false;
+        else if (Time.frameCount - _fieldFrame <= 2) _escapeHandled = true;
+        if (IsTyping) _fieldFrame = Time.frameCount;
+    }
+
     /// <summary>
     /// Goes back by one step. Escape also clicks the Back button, because the game links that button to the key.
     /// </summary>
     private void GoBack()
     {
-        // One key press can arrive by more than one path.
-        if (_escapeFrame == Time.frameCount) return;
-        _escapeFrame = Time.frameCount;
+        if (IsEscapeActive)
+        {
+            // One key press can arrive by more than one path, and also when the player releases the key.
+            if (_escapeHandled) return;
+            _escapeHandled = true;
+            // The text field handles the key itself and restores its old text. It can lose the focus before this call.
+            if (IsTyping || Time.frameCount - _fieldFrame <= 2) return;
+        }
 
-        var focused = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
         if (SettingRow.IsRecording) SettingRow.StopRecording();
         else if (ViridianDropdownTracker.IsDropDownOpen) ViridianDropdownTracker.CloseDropDown();
         else if (_prompt.activeSelf) _prompt.SetActive(false);
-        // The text field handles the key itself and restores its old text.
-        else if (focused && focused.TryGetComponent<TMP_InputField>(out var input) && input.isFocused) return;
         else RequestClose();
     }
 
