@@ -2,9 +2,9 @@
 
 # IslandConfig
 
-An *attempt* at creating a nicely styled mod configuration utility for [Len's Island]. 
+A mod configuration window for [Len's Island]. It uses the menu widgets of the game, so it looks like a part of the game.
 
-*Disclaimer: I have never worked with Unity's UI system before, so this could be completely crap.*
+Open **Mod Settings** in the main menu or in the pause menu. Select a mod on the left, and change its settings on the right. A mod sees your changes when you click **Save**.
 
 ## For Users
 
@@ -40,7 +40,7 @@ You can run the command below or add a `<PackageReference>` to your csproj file,
 #### CLI
 
 ```sh
-dotnet add package IslandConfig --version 0.1.0
+dotnet add package IslandConfig --version 0.2.0
 ```
 
 #### PackageReference
@@ -85,7 +85,8 @@ public class ExampleMod : BaseUnityPlugin
         // then you should subscribe to the SettingChanged event
         EnableCoolFeature.SettingChanged += ToggleCoolFeature;
         
-        IslandConfig.Register(builder =>
+        // The namespace and the class have the same name, so write both.
+        IslandConfig.IslandConfig.Register(builder =>
         {
             // Only CoolFeature1 will be featured in the generated config UI
             builder.WithCheckbox(
@@ -121,13 +122,45 @@ public class ExampleMod : BaseUnityPlugin
          *
          * Therefore manually unregistering is preferred, but not *strictly* necessary.
          */
-        IslandConfig.Unregister();
+        IslandConfig.IslandConfig.Unregister();
         EnableCoolFeature.SettingChanged -= ToggleCoolFeature;
     }
 }
 ```
 
-*More examples will be added in future as the API expands.*
+### Settings and widgets
+
+| Setting | Widget | Builder method |
+|---|---|---|
+| `bool` | Toggle | `WithCheckbox` |
+| Number with an `AcceptableValueRange` | Slider and text field | `WithSlider` |
+| Number | Text field | `WithNumericInput` |
+| `enum` | Dropdown | `WithEnumDropdown` |
+| Value with an `AcceptableValueList` | Dropdown | `WithDropdown` |
+| `string` | Text field | `WithTextInput` |
+| `Color` | Text field with a preview | `WithColor` |
+| `KeyboardShortcut` | Button that records the keys | `WithKeyboardShortcut` |
+
+A generated UI also shows the other types that BepInEx can write to a config file. They have a text field.
+
+A `string` setting has a colour preview if its value, its default value or its description contains a colour such as `#FF8800`.
+
+### Build
+
+You need the .NET SDK and an installed copy of the game with BepInEx. You do not need Unity.
+
+```sh
+dotnet build
+dotnet test
+```
+
+If the game is not in the default Steam folder, set the `GamePath` environment variable.
+
+| Command | Result |
+|---|---|
+| `dotnet build -p:Link=true` | Links the plugin into `BepInEx/scripts`. ScriptEngine then loads each new build. |
+| `dotnet build src/IslandConfig -c Release -t:Package` | Makes the release zip in `dist`. |
+| `dotnet pack src/IslandConfig` | Makes the NuGet package. |
 </details>
 
 ## Attribution
