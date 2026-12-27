@@ -15,9 +15,11 @@ namespace IslandConfig.Menu;
 internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
 {
     private const float Height = 32f;
+    private const float HintHeight = 20f;
     private const float LabelShare = 0.44f;
     private const float ValueWidth = 320f;
     private const float NumberWidth = 80f;
+    private static readonly Color HintColor = new Color32(0xB4, 0xAA, 0x95, 0xFF);
     private static readonly Color UnsetColor = new(0f, 0f, 0f, 0.5f);
     private static readonly Color32 ErrorColor = new(0xFF, 0x7A, 0x5C, 0xFF);
 
@@ -29,7 +31,9 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
     private Action<BepInConfigWrapper> _onHover;
     private Action _refresh;
     private TMP_Text _label;
+    private LayoutElement _layout;
     private TMP_Text _shortcutText;
+    private TMP_Text _shortcutHint;
     private Button _reset;
 
     public static bool IsRecording => _recording;
@@ -38,13 +42,15 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
     {
         var area = Widgets.CreateArea(list, setting.Name);
         area.gameObject.SetActive(false);
-        area.gameObject.AddComponent<LayoutElement>().preferredHeight = Height;
+        var layout = area.gameObject.AddComponent<LayoutElement>();
+        layout.preferredHeight = Height;
         // An invisible image receives the pointer between the widgets.
         var hover = area.gameObject.AddComponent<Image>();
         hover.color = Color.clear;
 
         var row = area.gameObject.AddComponent<SettingRow>();
         row._setting = setting;
+        row._layout = layout;
         row._onHover = onHover;
         row.Build(templates);
         setting.Changed += row.Refresh;
@@ -80,12 +86,18 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
 
     private void Build(Templates templates)
     {
-        _label = Widgets.CreateLabel(templates.Text, transform, "Label", _setting.Name, 15f, TextAlignmentOptions.MidlineLeft);
+        // The row can become higher to show a hint, but the widgets stay in the first line.
+        var line = Widgets.CreateArea(transform, "Line");
+        Widgets.Fill(line);
+        line.anchorMin = new Vector2(0f, 1f);
+        line.offsetMin = new Vector2(0f, -Height);
+
+        _label = Widgets.CreateLabel(templates.Text, line, "Label", _setting.Name, 15f, TextAlignmentOptions.MidlineLeft);
         Widgets.Fill(_label, left: 10f, right: 8f, to: LabelShare);
-        var area = Widgets.CreateArea(transform, "Value");
+        var area = Widgets.CreateArea(line, "Value");
         Widgets.Fill(area, right: 66f, from: LabelShare);
 
-        _reset = Widgets.Clone(templates.Button, transform, "Reset Button");
+        _reset = Widgets.Clone(templates.Button, line, "Reset Button");
         Widgets.Place(_reset, new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(54f, 24f));
         _reset.GetComponentInChildren<TMP_Text>(true).fontSize = 13f;
         Widgets.SetText(_reset, "Reset");
@@ -200,9 +212,37 @@ internal sealed class SettingRow : MonoBehaviour, IPointerEnterHandler
             _recording = this;
             Refresh();
         });
-        _refresh = () => _shortcutText.text = _recording == this ? "Press the keys... (Esc cancels, Backspace removes)"
-            : item.Value.MainKey == KeyCode.None ? "Not set"
-            : string.Join(" + ", item.Value.Modifiers.Append(item.Value.MainKey));
+        _shortcutHint = Widgets.CreateLabel(templates.Text, transform, "Hint", "Esc: cancel    Backspace: remove", 12f,
+            TextAlignmentOptions.Top);
+        _shortcutHint.color = HintColor;
+        Widgets.Fill(_shortcutHint, from: LabelShare, to: LabelShare);
+        _shortcutHint.rectTransform.anchorMax = new Vector2(LabelShare, 0f);
+        _shortcutHint.rectTransform.offsetMax = new Vector2(ValueWidth, HintHeight);
+
+        _refresh = () =>
+        {
+            ShowHint(_recording == this);
+            _shortcutText.text = _recording == this ? "Press the keys..."
+                : item.Value.MainKey == KeyCode.None ? "Not set"
+                : string.Join(" + ", item.Value.Modifiers.Append(item.Value.MainKey));
+        };
+    }
+
+    private void ShowHint(bool show)
+    {
+        if (_shortcutHint.gameObject.activeSelf == show) return;
+        _shortcutHint.gameObject.SetActive(show);
+        _layout.preferredHeight = show ? Height + HintHeight : Height;
+        if (!show) return;
+
+        // The hint of the last visible row would be below the edge of the list.
+        var list = GetComponentInParent<ScrollRect>();
+        if (!list) return;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(list.content);
+        var row = (RectTransform)transform;
+        var bottom = list.viewport.InverseTransformPoint(row.TransformPoint(0f, row.rect.yMin, 0f)).y;
+        var hidden = list.viewport.rect.yMin - bottom;
+        if (hidden > 0f) list.content.anchoredPosition += new Vector2(0f, hidden);
     }
 
     private void Update()
