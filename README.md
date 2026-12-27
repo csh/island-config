@@ -1,4 +1,4 @@
-<img src="icon.png"/>
+<img src="https://raw.githubusercontent.com/csh/island-config/main/icon.png" width="128"/>
 
 # IslandConfig
 
@@ -8,13 +8,13 @@ Open **Mod Settings** in the main menu or in the pause menu. Select a mod on the
 
 ## For Users
 
-[Manual installation of BepInEx](https://docs.bepinex.dev/articles/user_guide/installation/index.html) is required until mod managers add support for [Len's Island].
+Install IslandConfig from [Thunderstore](https://thunderstore.io/c/lens-island/) with a mod manager.
 
-To use IslandConfig for configuring your BepInEx mods ingame:
-1. Download the [latest release](https://github.com/csh/island-config/releases/latest).
-2. Extract the `plugins` folder to the game `BepInEx` folder.
+To install it manually:
 
-You only need the `plugins` folder from the ZIP file for manual installation.
+1. [Install BepInEx](https://docs.bepinex.dev/articles/user_guide/installation/index.html).
+2. Download the [latest release](https://github.com/csh/island-config/releases/latest).
+3. Copy the `BepInEx` folder from the ZIP file into the game folder.
 
 <details>
 <summary>
@@ -159,7 +159,7 @@ If the game is not in the default Steam folder, set the `GamePath` environment v
 | Command | Result |
 |---|---|
 | `dotnet build -p:Link=true` | Links the plugin into `BepInEx/scripts`. ScriptEngine then loads each new build. |
-| `dotnet build src/IslandConfig -c Release -t:Package` | Makes the release zip in `dist`. |
+| `dotnet build src/IslandConfig -c Release` and then `tcli build` | Makes the Thunderstore package in `dist`. |
 | `dotnet pack src/IslandConfig` | Makes the NuGet package. |
 </details>
 
