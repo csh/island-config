@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using BepInEx.Configuration;
 
 namespace IslandConfig.UI
@@ -16,6 +17,15 @@ namespace IslandConfig.UI
         public TextConfigItem(ConfigEntry<string> configEntry) : base(configEntry)
         {
         }
+
+        /// <summary>
+        /// Many mods keep a colour as text. An empty value does not show this, so this also looks at the default
+        /// value and at the description for an example such as #FF8800.
+        /// </summary>
+        internal bool IsColor =>
+            ColorConfigItem.TryParse(Value, out _) ||
+            ColorConfigItem.TryParse(ConfigEntry.DefaultValue as string, out _) ||
+            Regex.IsMatch(ConfigEntry.Description?.Description ?? "", @"#(?:[0-9A-Fa-f]{6}|RRGGBB)(?:AA|[0-9A-Fa-f]{2})?\b", RegexOptions.IgnoreCase);
 
         string ITextSetting.Text => Value ?? "";
 
